@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Week 13 Starter -- Blending & Transparency</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    canvas { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <script>
+    const canvas = document.getElementById("gl-canvas");
+    const gl = canvas.getContext("webgl2");
+    if (!gl) {
+      throw new Error("WebGL2 is not available on this device/browser.");
+    }
+
+    const vertexSource = `#version 300 es
+      in vec2 a_position;
+      uniform vec2 u_offset;
+      void main() { gl_Position = vec4(a_position + u_offset, 0.0, 1.0); }`;
+
+    const fragmentSource = `#version 300 es
+      precision mediump float;
+      uniform vec3 u_color;
+      uniform float u_alpha;
+      out vec4 outColor;
+      void main() { outColor = vec4(u_color, u_alpha); }`;
+
+    function createShader(gl, type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        throw new Error("Shader failed to compile: " + gl.getShaderInfoLog(shader));
+      }
+      return shader;
+    }
+    function createProgram(gl, vsSource, fsSource) {
+      const program = gl.createProgram();
+      gl.attachShader(program, createShader(gl, gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(program, createShader(gl, gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error("Program failed to link: " + gl.getProgramInfoLog(program));
+      }
+      return program;
+    }
+
+    const program = createProgram(gl, vertexSource, fragmentSource);
+
+// (c): Reused the vertex shader from Week 8
+    const cubeVertexSource = `#version 300 es
+       in vec3 a_position;
+        in vec3 a_color;
+        uniform mat4 u_mvp;
+        out vec3 v_color;
+
+  void main() {
+    gl_Position = u_mvp * vec4(a_position, 1.0);
+    v_color = a_color;
+  }`;
+
+// (c): Changed the alpha to 0.4 to make the cube transparent.
+    const cubeFragmentSource = `#version 300 es
+  precision mediump float;
+  in vec3 v_color;
+  out vec4 outColor;
+
+  void main() {
+    outColor = vec4(v_color, 0.4);
+  }`;
+
+// (c): Created a separate program for the 3D cube
+// while keeping the original program for the squares.
+    const cubeProgram = createProgram(gl, cubeVertexSource, cubeFragmentSource);
+
+
+
+// (c): Reused the cube geometry and face colors from Week 8
+function makeCube() {
+  const p = [
+    [-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],
+    [-0.5,-0.5, 0.5],[0.5,-0.5, 0.5],[0.5,0.5, 0.5],[-0.5,0.5, 0.5],
+  ];
+
+  const faces = [
+    { idx:[4,5,6,7], color:[1.0,0.0,0.0] }, // Red
+    { idx:[1,0,3,2], color:[0.0,1.0,0.0] }, // Green
+    { idx:[5,1,2,6], color:[0.0,0.0,1.0] }, // Blue
+    { idx:[0,4,7,3], color:[1.0,1.0,0.0] }, // Yellow
+    { idx:[7,6,2,3], color:[1.0,0.0,1.0] }, // Purple
+    { idx:[0,1,5,4], color:[0.0,1.0,1.0] }, // Cyan
+  ];
+
+  const out = [];
+
+  for (const f of faces) {
+    const [a, b, c, d] = f.idx;
+    for (const i of [a, b, c, a, c, d]) {
+      out.push(...p[i], ...f.color);
+    }
+  }
+
+  return new Float32Array(out);
+}
+
+    const quad = new Float32Array([
+      -0.32,-0.32,  0.32,-0.32,  0.32,0.32,
+      -0.32,-0.32,  0.32,0.32,  -0.32,0.32,
+    ]);
+
+// (c): Reused matrix functions from Week 8.........
+function translation(tx, ty, tz) {
+  return new Float32Array([
+    1,0,0,0,
+    0,1,0,0,
+    0,0,1,0,
+    tx,ty,tz,1
+  ]);
+}
+
+function rotationX(a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return new Float32Array([
+    1,0,0,0,
+    0,c,s,0,
+    0,-s,c,0,
+    0,0,0,1
+  ]);
+}
+
+function rotationY(a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return new Float32Array([
+    c,0,-s,0,
+    0,1,0,0,
+    s,0,c,0,
+    0,0,0,1
+  ]);
+}
+
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f/aspect,0,0,0,
+    0,f,0,0,
+    0,0,(far+near)*nf,-1,
+    0,0,2*far*near*nf,0
+  ]);
+}
+
+function multiply(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      let s = 0;
+      for (let k = 0; k < 4; k++) {
+        s += a[k*4+r] * b[c*4+k];
+      }
+      out[c*4+r] = s;
+    }
+  }
+  return out;
+}
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+    const aPosition = gl.getAttribLocation(program, "a_position");
+    gl.enableVertexAttribArray(aPosition);
+    gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+    const uOffset = gl.getUniformLocation(program, "u_offset");
+    const uColor = gl.getUniformLocation(program, "u_color");
+    const uAlpha = gl.getUniformLocation(program, "u_alpha");
+
+// (c): Reused the cube buffer setup from Week 8
+const data = makeCube();
+const cubeBuffer = gl.createBuffer();
+
+gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuffer);
+gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+const F = Float32Array.BYTES_PER_ELEMENT;
+const stride = 6 * F;
+
+const aCubePosition = gl.getAttribLocation(cubeProgram, "a_position");
+const aCubeColor = gl.getAttribLocation(cubeProgram, "a_color");
+const uMVP = gl.getUniformLocation(cubeProgram, "u_mvp");
+
+   
+    // (b): changed the alpha the alpha from o.5 to o.75, which makes the squares
+    //  less transparent. 
+
+    const quads = [
+       { off: [ 0.18, 0.12], color: [0.30, 0.85, 0.40] },//Green
+       { off: [-0.18, 0.12], color: [0.95, 0.30, 0.30] },//Red
+       { off: [ 0.00,-0.20], color: [0.35, 0.55, 0.95] },//Blue
+    ];
+
+    // (a): Enabled blending so the overlapping squares mix colors,
+    // instead of colors covering each other.
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    // (d): dditive blending made the cube brighter because
+// the overlapping colors are added together.
+// Some overlapping areas became closer to white.
+// Draw order does not matter because adding the same
+// colors in a different order produces the same result...........
+
+
+
+    gl.blendFunc(gl.ONE, gl.ONE);
+
+
+    // (c): Enable depth testing........
+    gl.enable(gl.DEPTH_TEST);
+
+    //(c): store the previous frame time and rotation angle 
+    let lastTime = 0;
+    let angle = 0;
+
+    function render(now) {
+  // (c): Use delta time to rotate the cube smoothly.
+       const dt = lastTime ? (now - lastTime) / 1000 : 0;
+      lastTime = now;
+       angle += dt * 0.8; 
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.round(canvas.clientWidth * dpr);
+      const h = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+
+
+      //(c): Disabled the original quad program to display only the cube
+      //gl.useProgram(program);
+      gl.clearColor(0.07, 0.08, 0.10, 1.0);
+
+   // (c): Clear both the color and depth buffers before each frame.
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+
+// quad drawing commented out so that the flat squares drawing are not 
+// displayed 
+/*
+      for (const q of quads) {
+        gl.uniform2f(uOffset, q.off[0], q.off[1]);
+        gl.uniform3f(uColor, q.color[0], q.color[1], q.color[2]);
+        gl.uniform1f(uAlpha, 0.75); //  (b): change the alpha
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+*/
+
+      // (c): Reused perspective and rotation from Week 8.
+const aspect = canvas.width / canvas.height;
+const P = perspective(90 * Math.PI / 180, aspect, 0.1, 100);
+const V = translation(0, 0, -3);
+const M = multiply(rotationY(angle), rotationX(angle * 0.6));
+const mvp = multiply(multiply(P, V), M);
+
+gl.useProgram(cubeProgram);
+gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuffer);
+
+gl.enableVertexAttribArray(aCubePosition);
+gl.vertexAttribPointer(aCubePosition, 3, gl.FLOAT, false, stride, 0);
+
+gl.enableVertexAttribArray(aCubeColor);
+gl.vertexAttribPointer(aCubeColor, 3, gl.FLOAT, false, stride, 3 * F);
+
+gl.uniformMatrix4fv(uMVP, false, mvp);
+
+// (c): Disabled depth writing so the back faces of the cube
+// can be seen through the front faces.
+// Without depthMask(false), faces drawn first can block
+// faces behind them, making the cube look patchy...........
+
+
+gl.depthMask(false);
+gl.drawArrays(gl.TRIANGLES, 0, 36);
+gl.depthMask(true);//////.......................
+
+// (c): Continue the spinning animation
+requestAnimationFrame(render);
+    }
+// (c): Start the animation.
+   requestAnimationFrame(render);
+    render();
+  </script>
+</body>
+</html>
