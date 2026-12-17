@@ -72,8 +72,7 @@
         [-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],
         [-0.5,-0.5, 0.5],[0.5,-0.5, 0.5],[0.5,0.5, 0.5],[-0.5,0.5, 0.5],
       ];
-      // TODO(student) (d): give all six faces new colors, each one different.
-      // Change the color values here (not in the fragment shader).
+      // (d): colors were changed to Red, Green, Blue, Yellow, Purple, Cyan
 
         const faces = [
         { idx:[4,5,6,7], color:[1.0,0.0,0.0] }, // Red
@@ -83,8 +82,6 @@
         { idx:[7,6,2,3], color:[1.0,0.0,1.0] }, // Purple
         { idx:[0,1,5,4], color:[0.0,1.0,1.0] }, // Cyan
 ];
-
-
 
       const out = [];
       for (const f of faces) {
@@ -109,12 +106,8 @@
     gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 3 * F);
     const uMVP = gl.getUniformLocation(program, "u_mvp");
 
-    // TODO(student) (b): comment out the next line, run it, and describe in a
-    // comment exactly what goes wrong and why. Then turn it back on.
-
-
-
-    // Without depth testing, the cube's front and back faces
+    
+    // (b) Without depth testing, the cube's front and back faces
     // are not properly hidden based on their distance from the camera.
     // making the cube look wrong when it rotates.
 
@@ -129,10 +122,10 @@
 
       const a = t * 0.0008;
       const aspect = canvas.width / canvas.height;
-      // TODO(student) (c): change the field of view (50 degrees) and note in a
-      // comment how the cube's look changes, and why.
 
-      // A larger field of view makes the cube look smaller and shows more of the scene.
+      // (c) field of view  changed from (50 degrees)  to (90 degrees)
+      // The cube looks smaller because a larger field of view shows more of the scene.
+      
       const P = perspective(90 * Math.PI / 180, aspect, 0.1, 100);
       const V = translation(0, 0, -3);
       const M = multiply(rotationY(a), rotationX(a * 0.6));
@@ -142,9 +135,9 @@
       gl.uniformMatrix4fv(uMVP, false, mvp);
 
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); // (b): keep both bits
-      // TODO(student) (a): run this page and check that the cube renders and spins
-      // with no red errors in the console (F12).
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); 
+
+      // (a): this page runs perfectly 
       gl.drawArrays(gl.TRIANGLES, 0, 36);
 
       requestAnimationFrame(frame);

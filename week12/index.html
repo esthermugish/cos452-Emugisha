@@ -69,8 +69,6 @@
       }
       return program;
     }
-
-    // ---- Column-major mat4 helpers ----
     function translation(tx,ty,tz){ return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,tx,ty,tz,1]); }
     function rotationX(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]); }
     function rotationY(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]); }
@@ -120,13 +118,10 @@
 
     gl.enable(gl.DEPTH_TEST);
 
-    // ---- interaction state ----
+   
     let angleX = 0.4, angleY = 0.6;
-
     // (a): Stores the time of the previous frame.
     let last = 0;
-
-
     // (b): Keep track of which keys are pushed.
     const keys = {};
 
@@ -135,98 +130,66 @@
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
     keys[e.key] = true;
 
-    // Stop the arrow keys from scrolling the page.
     e.preventDefault();
   }
 });
-
-    // Set the key to false when it is released.
     window.addEventListener("keyup", (e) => {
     keys[e.key] = false;
 });
-
-
     // (c): Track dragging and the previous pointer position.
     let dragging = false, lastX = 0, lastY = 0;
 
-    // Start dragging and save the starting pointer position.
     canvas.addEventListener("pointerdown", (e) => {
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
 
-  // Keep dragging even when the pointer leaves the canvas.
   canvas.setPointerCapture(e.pointerId);
 });
 
     // Rotate the cube when the pointer moves while dragging.
-    canvas.addEventListener("pointermove", (e) => {
-
-    // Do not rotate using the pointer if the user is not dragging.   
+    canvas.addEventListener("pointermove", (e) => {   
     if (!dragging) return;
+    angleY += (e.clientX - lastX) * 0.01;
+    angleX += (e.clientY - lastY) * 0.01;
 
-  // Horizontal movement rotates the cube around the Y-axis.
-  angleY += (e.clientX - lastX) * 0.01;
-
-  // Vertical movement rotates the cube around the X-axis.
-  angleX += (e.clientY - lastY) * 0.01;
-
-     // Save the new pointer position.
     lastX = e.clientX;
     lastY = e.clientY;
 });
-
-     // Stop dragging when the pointer is released.
     canvas.addEventListener("pointerup", () => {
     dragging = false;
 });
-
-     // Stop dragging if the pointer interaction is interrupted.
     canvas.addEventListener("pointercancel", () => {
     dragging = false;
 });
 
     // (d): Enable automatic rotation when the page loads.
     let autoSpin = true;
-
-    // Use the spacebar to pause and resume automatic rotation.
     window.addEventListener("keydown", (e) => {
     if (e.key === " ") {
-
-    // Prevent the spacebar from scrolling the page.  
     e.preventDefault();
 
-    // Prevent repeated toggling when the spacebar is held.
-    // when the spacebar is held down.
     if (!e.repeat) {
       autoSpin = !autoSpin;
     }
   }
 });
-    
-
     function frame(t) {
-      
      // (a): Calculate the time between frames and convert to seconds.
      // Set dt to 0 on the first frame to prevent jumping.
     const dt = last ? (t - last) / 1000 : 0;
-
      // Save the current time for the next frame.
     last = t;
-
      // (d): Rotate automatically only when auto-spin is enabled.
     if (autoSpin) {
     angleY += 0.5 * dt;
-}
-
-     
+}    
     // (b): Rotate the cube based on which arrow keys are held.
     //  Using dt keeps the rotation speed consistent.
-
-       if (keys["ArrowLeft"]) angleY -= 1.5 * dt; // Rotate left.
-       if (keys["ArrowRight"]) angleY += 1.5 * dt; // Rotate right.
-       if (keys["ArrowUp"]) angleX -= 1.5 * dt; // Rotate up.
-       if (keys["ArrowDown"]) angleX += 1.5 * dt; // Rotate down.
+       if (keys["ArrowLeft"]) angleY -= 1.5 * dt; 
+       if (keys["ArrowRight"]) angleY += 1.5 * dt; 
+       if (keys["ArrowUp"]) angleX -= 1.5 * dt; 
+       if (keys["ArrowDown"]) angleX += 1.5 * dt; 
 
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(canvas.clientWidth * dpr);

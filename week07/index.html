@@ -94,7 +94,8 @@
     gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 2 * F);
     const uMVP = gl.getUniformLocation(program, "u_mvp");
 
-    // Camera: fixed at (0, 0), zoom 1 for now. Parts (b) and (c) bring it to life.
+
+    // (b): Using let allows the camera position and zoom to change.
     let cx = 0, cy = 0, zoom = 1;
 
     function render() {
@@ -104,28 +105,22 @@
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, canvas.width, canvas.height);
 
-      // (a): // (a): The square stays square when the window is resized.
+      // (a): Calculates the ratio of the canvas width to its height.
       const aspect = canvas.width / canvas.height;
 
-      // This line the prevents the square from stretching.
+      // This line the prevents the square from stretching when window is resized.
       const P = orthographic(-aspect, aspect, -1, 1);
 
-      // TODO(student) (d): The negative sign makes the world move in the opposite
-      // direction of the camera. When the camera moves right,
-      // the world moves left. Without the negative sign,
-      // the camera controls would work in reverse..................
+      
 
-      // Moving the camera right moves the world left.
-     // The negative sign makes the world move opposite to the camera..................................
+      // (d): Moving the camera right moves the world left.
+     // The negative sign makes the world move opposite to the camera
       const V = multiply(scaling(zoom, zoom), translation(-cx, -cy));
 
-      // TODO(student) (e): give a second square its own model 
-      // matrix at a different position, sharing P and V. 
-      // Each square needs its own mvp upload and drawArrays 
-      // call.
+      //(e): Places the first square at the center
       const M = translation(0, 0);
 
-      // (e): Places the second square to the right of the first square.
+      // Places the second square to the right of the first square.
      const M2 = translation(1.2, 0);
 
 
@@ -139,7 +134,7 @@
 
 
     // (e): Draws the second square using the same projection
-// and view but a different model matrix.
+    // and view but a different model matrix.
     const mvp2 = multiply(multiply(P, V), M2);
     gl.uniformMatrix4fv(uMVP, false, mvp2);
     gl.drawArrays(gl.TRIANGLES, 0, 6);  
@@ -147,11 +142,8 @@
 
     }
 
-    // TODO(student) (b): make the camera pan. Change const to 
-    // let above, then add a keydown listener (or sliders) here:      
-    // arrow keys change cx and cy.
-    // Call render() after each change.
-
+   
+    // (b): Uses the arrow keys to move the camera.
     window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowRight") cx += 0.1;
     if (e.key === "ArrowLeft") cx -= 0.1;
@@ -166,14 +158,10 @@
     });
 
 
-
-
-
-    // TODO(student) (c): make the camera zoom. In the same 
-    // listener, + and - change zoom (keep it above 0), 
-    // then call render().
-
+    // Updates the scene when the window is resized
     window.addEventListener("resize", render);
+    
+    // Draws the scene when the page first loads.
     render();
   </script>
 </body>

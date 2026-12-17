@@ -88,8 +88,6 @@
       }
       return program;
     }
-
-    // ---- Column-major mat4 helpers ----
     function translation(tx,ty,tz){ return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,tx,ty,tz,1]); }
     function rotationX(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]); }
     function rotationY(a){ const c=Math.cos(a),s=Math.sin(a); return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]); }
@@ -159,7 +157,7 @@
       gl.uniformMatrix4fv(uModel, false, model);
 
      // (d): As the cube rotates, the highlight follows the light
-    // As the cube rotates, the highlight follows the light
+     // As the cube rotates, the highlight follows the light
      // instead of staying on the same surface.
       gl.uniform3f(uLightPos, -1.6, 1.0, 1.6);
       gl.uniform3f(uViewPos, 0, 0, viewDist);
@@ -168,7 +166,6 @@
        // Higher shininess makes it smaller and sharper.
        // I changed the shininess from 32.0 to 64.0
       gl.uniform1f(uShininess, 64.0);
-
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 36);

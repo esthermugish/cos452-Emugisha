@@ -78,7 +78,6 @@
     const cubeProgram = createProgram(gl, cubeVertexSource, cubeFragmentSource);
 
 
-
 // (c): Reused the cube geometry and face colors from Week 8
 function makeCube() {
   const p = [
@@ -193,8 +192,8 @@ const uMVP = gl.getUniformLocation(cubeProgram, "u_mvp");
 
    
     // (b): changed the alpha the alpha from o.5 to o.75, which makes the squares
-    //  less transparent. 
-
+    // less transparent. 
+    // two quads swapped in the draw order
     const quads = [
        { off: [ 0.18, 0.12], color: [0.30, 0.85, 0.40] },//Green
        { off: [-0.18, 0.12], color: [0.95, 0.30, 0.30] },//Red
@@ -208,17 +207,14 @@ const uMVP = gl.getUniformLocation(cubeProgram, "u_mvp");
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     // (d): dditive blending made the cube brighter because
-// the overlapping colors are added together.
-// Some overlapping areas became closer to white.
-// Draw order does not matter because adding the same
-// colors in a different order produces the same result...........
-
-
+    // the overlapping colors are added together.
+    // Some overlapping areas became closer to white.
+   // colors in a different order produces the same result
 
     gl.blendFunc(gl.ONE, gl.ONE);
 
 
-    // (c): Enable depth testing........
+    // (c): Enable depth testing
     gl.enable(gl.DEPTH_TEST);
 
     //(c): store the previous frame time and rotation angle 
@@ -274,15 +270,13 @@ gl.vertexAttribPointer(aCubeColor, 3, gl.FLOAT, false, stride, 3 * F);
 
 gl.uniformMatrix4fv(uMVP, false, mvp);
 
-// (c): Disabled depth writing so the back faces of the cube
-// can be seen through the front faces.
-// Without depthMask(false), faces drawn first can block
-// faces behind them, making the cube look patchy...........
+// (c): Turned off depth writing so we can see through the cube.
+// Without it, some faces would disappear as the cube spins.
 
 
 gl.depthMask(false);
 gl.drawArrays(gl.TRIANGLES, 0, 36);
-gl.depthMask(true);//////.......................
+gl.depthMask(true);
 
 // (c): Continue the spinning animation
 requestAnimationFrame(render);
@@ -293,3 +287,4 @@ requestAnimationFrame(render);
   </script>
 </body>
 </html>
+
