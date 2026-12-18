@@ -58,6 +58,6 @@ Blinn-Phong lighting gives the crystal a shiny appearance, along with texture an
 - CSS
 - JavaScript
 - WebGL2
-cat week15Capstone/README.md
+
 
 
